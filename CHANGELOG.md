@@ -7,10 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-19
+
 ### Changed
 
 - **Property naming**: Default for `propertyNaming` is now `"preserve"` (was `"camel"`). Set `propertyNaming: "camel"` to convert property names to
   camelCase.
+
+### Fixed
+
+- **Top-level non-object schemas**: Schemas such as `string`, `oneOf`, `anyOf` and `$ref` now emit their real type alias (e.g.
+  `export type Pet = Cat | Dog;`) instead of `Record<string, unknown>`.
+- **Arrays of unions**: Union and intersection item types are parenthesized, e.g. `(string | number)[]` instead of `string | number[]`.
+- **String enum escaping**: Enum literals escape backslashes and newlines as well as quotes, so the generated code always parses.
 
 ## [0.0.3] - 2026-02-06
 
@@ -63,7 +72,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **AGENTS.md**: Documented `test/assets/`, clarified reference material vs test assets, and added `@std/yaml` to dependencies.
 
-[Unreleased]: https://github.com/pinta365/openapi-typegen/compare/v0.0.3...HEAD
-[0.0.3]: https://github.com/pinta365/openapi-typegen/compare/v0.0.2...v0.0.3
+[Unreleased]: https://github.com/pinta365/openapi-typegen/compare/0.1.0...HEAD
+[0.1.0]: https://github.com/pinta365/openapi-typegen/compare/0.0.3...0.1.0
+[0.0.3]: https://github.com/pinta365/openapi-typegen/compare/0.0.2...0.0.3
 [0.0.2]: https://github.com/pinta365/openapi-typegen/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/pinta365/openapi-typegen/releases/tag/v0.0.1

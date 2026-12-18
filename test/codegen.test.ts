@@ -184,3 +184,58 @@ test("codegen adds Format to property JSDoc when property schema has format", (_
         done(e);
     }
 });
+
+test("codegen emits type aliases for top-level non-object schemas", (_context, done) => {
+    try {
+        const map: ResolvedSchemaMap = new Map();
+        map.set("UserId", { type: "string" });
+        map.set("Pet", { oneOf: [{ $ref: "#/components/schemas/Cat" }, { $ref: "#/components/schemas/Dog" }] });
+        map.set("Id", { anyOf: [{ type: "string" }, { type: "integer" }] });
+        map.set("Free", { type: "object" });
+        map.set("Cat", { type: "object", properties: { meow: { type: "boolean" } } });
+        map.set("Dog", { type: "object", properties: { bark: { type: "boolean" } } });
+        const out = generate(map, { includeHeader: false });
+        assert(out.includes("export type UserId = string;"));
+        assert(out.includes("export type Pet = Cat | Dog;"));
+        assert(out.includes("export type Id = string | number;"));
+        assert(out.includes("export type Free = Record<string, unknown>;"));
+        done();
+    } catch (e) {
+        done(e);
+    }
+});
+
+test("codegen parenthesizes union item types in arrays", (_context, done) => {
+    try {
+        const map: ResolvedSchemaMap = new Map();
+        map.set("Item", {
+            type: "object",
+            properties: {
+                ids: { type: "array", items: { oneOf: [{ type: "string" }, { type: "integer" }] } },
+                flags: { type: "array", items: { type: "string", enum: ["x-y", "z"] } },
+                names: { type: "array", items: { type: "string" } },
+            },
+        });
+        map.set("Tags", { type: "array", items: { anyOf: [{ type: "string" }, { type: "number" }] } });
+        const out = generate(map, { includeHeader: false });
+        assert(out.includes("ids?: (string | number)[];"));
+        assert(out.includes('flags?: ("x-y" | "z")[];'));
+        assert(out.includes("names?: string[];"));
+        assert(out.includes("export type Tags = (string | number)[];"));
+        done();
+    } catch (e) {
+        done(e);
+    }
+});
+
+test("codegen escapes backslashes and newlines in string enum literals", (_context, done) => {
+    try {
+        const map: ResolvedSchemaMap = new Map();
+        map.set("Status", { type: "string", enum: ["back\\slash", "a\nb", 'say "hi"'] });
+        const out = generate(map, { includeHeader: false });
+        assert(out.includes('export type Status = "back\\\\slash" | "a\\nb" | "say \\"hi\\"";'));
+        done();
+    } catch (e) {
+        done(e);
+    }
+});

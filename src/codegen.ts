@@ -24,6 +24,11 @@ export function refToTypeName(ref: string): string {
 
 const DEFAULT_PROP_NAMING = "preserve" as const;
 
+/** Array type for an item type, parenthesizing unions/intersections so `[]` applies to the whole item. */
+function arrayOf(itemType: string): string {
+    return /[|&]/.test(itemType) ? `(${itemType})[]` : `${itemType}[]`;
+}
+
 /** Convert a schema node to a TypeScript type string (e.g. "string", "Foo[]", "A | B"). */
 function schemaToTS(
     schema: SchemaObject,
@@ -45,11 +50,11 @@ function schemaToTS(
     }
     if (schema.enum) {
         return schema.enum
-            .map((v) => (typeof v === "string" ? `"${v.replace(/"/g, '\\"')}"` : String(v)))
+            .map((v) => (typeof v === "string" ? JSON.stringify(v) : String(v)))
             .join(" | ");
     }
     if (schema.type === "array" && schema.items) {
-        return `${schemaToTS(schema.items, _map, { propertyNaming: propNaming })}[]`;
+        return arrayOf(schemaToTS(schema.items, _map, { propertyNaming: propNaming }));
     }
     if (schema.type === "object" || schema.properties) {
         return "object";
@@ -170,7 +175,7 @@ export function generateInterface(
     if (schema.type === "array" && schema.items) {
         const itemType = schemaToTS(schema.items, map, { propertyNaming: propNaming });
         if (desc) lines.push(desc);
-        lines.push(`export type ${name} = ${itemType}[];`);
+        lines.push(`export type ${name} = ${arrayOf(itemType)};`);
         return lines.join("\n");
     }
 
@@ -200,8 +205,10 @@ export function generateInterface(
     const properties = schema.properties ?? {};
     const required = schema.required ?? [];
     if (Object.keys(properties).length === 0 && !schema.allOf) {
+        const isAlias = schema.$ref || schema.oneOf?.length || schema.anyOf?.length || (schema.type && schema.type !== "object");
+        const type = isAlias ? schemaToTS(schema, map, { propertyNaming: propNaming }) : "Record<string, unknown>";
         if (desc) lines.push(desc);
-        lines.push(`export type ${name} = Record<string, unknown>;`);
+        lines.push(`export type ${name} = ${type};`);
         return lines.join("\n");
     }
 
